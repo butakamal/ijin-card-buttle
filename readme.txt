@@ -1,5 +1,25 @@
 Google Cloud Run deployment memo
 
+偉人カードバトル - ゲーム概要
+
+概要
+- 歴史上の偉人カードを使って CPU と対戦するブラウザゲームです。
+- 各ラウンドごとに勝負軸（武力・知力・影響など）に基づいて勝敗が決まります。
+- 相性補正（例: 武将>指導者>学者>芸術家>武将）を考えてカードを選ぶのがポイントです。
+
+主なルール
+- 5ラウンド制で、最終的に獲得ラウンド数が多い側が勝利します。
+- プレイヤーと CPU は手札からカードを選択して同時に公開します。
+- カードごとの能力値と相性補正を合算してラウンド勝敗を判定します。
+
+データと構成
+- フロントエンド: index.html（HTML/CSS/JavaScript）
+- バックエンド: main.py（Flask で静的ファイルを配信）
+- カードデータ: card.json
+- 依存関係: requirements.txt（Flask, gunicorn）
+
+Google Cloud Run deployment memo
+
 Project ID: rekishi-game-20260723
 Region: asia-northeast1
 Service name: dojo-game
