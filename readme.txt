@@ -44,3 +44,22 @@ gcloud run services update-traffic dojo-game --to-latest --region asia-northeast
 Notes
 - The frontend loads card data from card.json.
 - If source deploy fails with Cloud Build permission errors, confirm the build service account is used instead of the default compute service account.
+
+Cloud Run troubleshooting memo
+- Symptom: gcloud run deploy --source . fails with "Container import failed".
+- Observation: some images produced by source deploy could not be imported by Cloud Run, while images built manually with Cloud Build could be deployed.
+- Practical workaround: build and push an image first, then deploy with --image.
+
+Recommended deployment flow (stable)
+1) Build and push image
+gcloud builds submit --tag asia-northeast1-docker.pkg.dev/<your-project-id>/cloud-run-source-deploy/dojo-game:<tag> .
+
+2) Deploy the pushed image
+gcloud run deploy dojo-game --image asia-northeast1-docker.pkg.dev/<your-project-id>/cloud-run-source-deploy/dojo-game:<tag> --region asia-northeast1 --allow-unauthenticated
+
+3) Confirm revision and traffic
+gcloud run revisions list --service dojo-game --region asia-northeast1
+
+Notes for this repository
+- Dockerfile is included and used for container builds.
+- If source deploy keeps failing with ContainerImageImportFailed, prefer the stable flow above.
