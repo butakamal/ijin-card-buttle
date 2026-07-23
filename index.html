@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>偉人カードバトル - Great Figures Card Battle</title>
+    <style>
+      :root {
+        --bg-color: #0d0f12;
+        --panel-bg: rgba(22, 27, 34, 0.85);
+        --accent-gold: #f1c40f;
+        --accent-red: #e74c3c;
+        --accent-blue: #3498db;
+        --accent-purple: #9b59b6;
+        --text-light: #ecf0f1;
+        --border-color: #34495e;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+      }
+
+      body {
+        background: var(--bg-color);
+        background-image: radial-gradient(
+          circle at 50% 50%,
+          #1a252f 0%,
+          #0d0f12 100%
+        );
+        color: var(--text-light);
+        font-family:
+          "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "メイリオ",
+          sans-serif;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+      }
+
+      /* ヘッダー UI */
+      header {
+        background: rgba(0, 0, 0, 0.7);
+        border-bottom: 2px solid var(--accent-gold);
+        padding: 10px 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 4px 15px rgba(241, 196, 15, 0.2);
+        z-index: 10;
+      }
+
+      .game-title {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: var(--accent-gold);
+        text-shadow: 0 0 8px rgba(241, 196, 15, 0.6);
+      }
+
+      .status-bar {
+        display: flex;
+        gap: 20px;
+        font-size: 0.95rem;
+      }
+
+      .badge {
+        background: #2c3e50;
+        padding: 4px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+      }
+
+      .badge span {
+        color: var(--accent-gold);
+        font-weight: bold;
+      }
+
+      /* メインゲームフィールド */
+      main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 15px;
+        max-width: 1200px;
+        margin: 0 auto;
+        width: 100%;
+        position: relative;
+      }
+
+      /* 情報パネル */
+      .info-panel {
+        background: var(--panel-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 10px;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        text-align: center;
+      }
+
+      .rule-badge {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #e67e22;
+      }
+
+      /* カードエリア */
+      .hand-area {
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        min-height: 190px;
+        padding: 10px 0;
+      }
+
+      .area-label {
+        font-size: 0.85rem;
+        color: #bdc3c7;
+        text-align: center;
+        margin-bottom: 4px;
+      }
+
+      /* カードコンポーネント */
+      .card {
+        width: 130px;
+        height: 185px;
+        background: #1e272e;
+        border: 2px solid #485460;
+        border-radius: 8px;
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        cursor: pointer;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s,
+          border-color 0.2s;
+        position: relative;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+      }
+
+      .card:hover:not(.disabled) {
+        transform: translateY(-10px) scale(1.03);
+        box-shadow: 0 8px 20px rgba(241, 196, 15, 0.4);
+        border-color: var(--accent-gold);
+      }
+
+      .card.selected {
+        border-color: #2ecc71;
+        box-shadow: 0 0 15px #2ecc71;
+        transform: translateY(-15px);
+      }
+
+      .card.disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        filter: grayscale(80%);
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #3d3d3d;
+        padding-bottom: 4px;
+      }
+
+      .card-cat {
+        font-size: 0.7rem;
+        padding: 2px 4px;
+        border-radius: 4px;
+        font-weight: bold;
+      }
+
+      .cat-武将 {
+        background: var(--accent-red);
+        color: white;
+      }
+      .cat-学者 {
+        background: var(--accent-blue);
+        color: white;
+      }
+      .cat-指導者 {
+        background: var(--accent-gold);
+        color: black;
+      }
+      .cat-芸術家 {
+        background: var(--accent-purple);
+        color: white;
+      }
+
+      .card-era {
+        font-size: 0.65rem;
+        color: #808e9b;
+      }
+
+      .card-name {
+        font-size: 0.95rem;
+        font-weight: bold;
+        text-align: center;
+        margin: 6px 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .card-stats {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        font-size: 0.75rem;
+        background: rgba(0, 0, 0, 0.3);
+        padding: 4px;
+        border-radius: 4px;
+      }
+
+      .stat-row {
+        display: flex;
+        justify-content: space-between;
+      }
+
+      .stat-val {
+        font-weight: bold;
+      }
+
+      /* 中央の対戦エリア */
+      .battle-arena {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 40px;
+        margin: 15px 0;
+        min-height: 200px;
+        background: rgba(0, 0, 0, 0.4);
+        border-radius: 12px;
+        border: 1px dashed var(--border-color);
+        position: relative;
+      }
+
+      .vs-circle {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: var(--accent-red);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-weight: bold;
+        font-style: italic;
+        font-size: 1.2rem;
+        box-shadow: 0 0 15px rgba(231, 76, 60, 0.8);
+      }
+
+      .action-btn {
+        background: linear-gradient(135deg, #f1c40f, #f39c12);
+        color: #000;
+        border: none;
+        padding: 12px 30px;
+        font-size: 1.1rem;
+        font-weight: bold;
+        border-radius: 25px;
+        cursor: pointer;
+        box-shadow: 0 4px 15px rgba(241, 196, 15, 0.4);
+        transition: all 0.2s;
+      }
+
+      .action-btn:hover:not(:disabled) {
+        transform: scale(1.05);
+        box-shadow: 0 6px 20px rgba(241, 196, 15, 0.7);
+      }
+
+      .action-btn:disabled {
+        background: #7f8c8d;
+        cursor: not-allowed;
+        box-shadow: none;
+      }
+
+      /* カットイン演出 Overlay */
+      .cutin-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: rgba(0, 0, 0, 0.85);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+      }
+
+      .cutin-overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .cutin-banner {
+        width: 100%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          #c0392b,
+          var(--accent-gold),
+          #c0392b,
+          transparent
+        );
+        padding: 20px 0;
+        text-align: center;
+        transform: skewY(-4deg) scale(0);
+        transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        box-shadow: 0 0 30px rgba(241, 196, 15, 0.8);
+      }
+
+      .cutin-overlay.active .cutin-banner {
+        transform: skewY(-4deg) scale(1);
+      }
+
+      .cutin-title {
+        font-size: 2.2rem;
+        color: #fff;
+        text-shadow: 2px 2px 4px #000;
+        font-weight: bold;
+        margin-bottom: 5px;
+      }
+
+      .cutin-quote {
+        font-size: 1.3rem;
+        color: #f1c40f;
+        font-style: italic;
+        text-shadow: 1px 1px 2px #000;
+      }
+
+      /* リザルトモーダル */
+      .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.85);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 200;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s;
+      }
+
+      .modal.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .modal-content {
+        background: var(--panel-bg);
+        border: 2px solid var(--accent-gold);
+        border-radius: 12px;
+        padding: 30px;
+        text-align: center;
+        max-width: 500px;
+        width: 90%;
+        box-shadow: 0 0 30px rgba(241, 196, 15, 0.5);
+      }
+
+      .modal-title {
+        font-size: 2rem;
+        color: var(--accent-gold);
+        margin-bottom: 15px;
+      }
+
+      .modal-desc {
+        font-size: 1.1rem;
+        margin-bottom: 25px;
+        line-height: 1.5;
+      }
+
+      .log-box {
+        font-size: 0.85rem;
+        color: #aaa;
+        background: rgba(0, 0, 0, 0.5);
+        padding: 8px;
+        border-radius: 4px;
+        max-height: 100px;
+        overflow-y: auto;
+        text-align: left;
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="game-title">偉人カードバトル</div>
+      <div class="status-bar">
+        <div class="badge">スコア: <span id="score-text">0 - 0</span></div>
+        <div class="badge">ラウンド: <span id="round-text">1 / 5</span></div>
+        <div class="badge">環境: <span id="env-text">昼 ｜ 晴れ</span></div>
+      </div>
+    </header>
+
+    <main>
+      <div class="info-panel">
+        <div>
+          今節の勝負軸：<span id="target-stat-text" class="rule-badge"
+            >【武力】</span
+          >
+        </div>
+        <div style="font-size: 0.85rem; color: #aaa">
+          相性: 武将>指導者>学者>芸術家>武将 (+15)
+        </div>
+      </div>
+
+      <!-- CPU 手札エリア -->
+      <div>
+        <div class="area-label">CPUの手札 (OPEN)</div>
+        <div class="hand-area" id="cpu-hand"></div>
+      </div>
+
+      <!-- 対戦中央エリア -->
+      <div class="battle-arena">
+        <div id="battle-player-slot"></div>
+        <div class="vs-circle">VS</div>
+        <div id="battle-cpu-slot"></div>
+      </div>
+
+      <div style="text-align: center; margin-bottom: 10px">
+        <button id="battle-btn" class="action-btn" disabled>出撃選択</button>
+      </div>
+
+      <!-- プレイヤー 手札エリア -->
+      <div>
+        <div class="area-label">あなたの手札</div>
+        <div class="hand-area" id="player-hand"></div>
+      </div>
+    </main>
+
+    <!-- カットイン用オーバーレイ -->
+    <div class="cutin-overlay" id="cutin">
+      <div class="cutin-banner">
+        <div class="cutin-title" id="cutin-name">偉人名</div>
+        <div class="cutin-quote" id="cutin-quote">「決めゼリフ！」</div>
+      </div>
+    </div>
+
+    <!-- ゲーム終了時モーダル -->
+    <div class="modal" id="result-modal">
+      <div class="modal-content">
+        <div class="modal-title" id="modal-title">勝利！</div>
+        <div class="modal-desc" id="modal-desc">戦いの結果</div>
+        <button class="action-btn" onclick="initGame()">もう一度遊ぶ</button>
+      </div>
+    </div>
+
+    <script>
+      // Web Audio API による効果音生成
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let audioCtx;
+
+      function initAudio() {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      }
+
+      function playSFX(type) {
+        initAudio();
+        if (!audioCtx) return;
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const t = audioCtx.currentTime;
+
+        if (type === "select") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(440, t);
+          osc.frequency.exponentialRampToValueAtTime(880, t + 0.08);
+          gain.gain.setValueAtTime(0.1, t);
+          gain.gain.exponentialRampToValueAtTime(0.01, t + 0.08);
+          osc.start(t);
+          osc.stop(t + 0.08);
+        } else if (type === "cutin") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(150, t);
+          osc.frequency.exponentialRampToValueAtTime(500, t + 0.25);
+          gain.gain.setValueAtTime(0.2, t);
+          gain.gain.exponentialRampToValueAtTime(0.01, t + 0.25);
+          osc.start(t);
+          osc.stop(t + 0.25);
+        } else if (type === "win") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(523.25, t); // C5
+          osc.frequency.setValueAtTime(659.25, t + 0.1); // E5
+          osc.frequency.setValueAtTime(783.99, t + 0.2); // G5
+          osc.frequency.setValueAtTime(1046.5, t + 0.3); // C6
+          gain.gain.setValueAtTime(0.25, t);
+          gain.gain.exponentialRampToValueAtTime(0.01, t + 0.5);
+          osc.start(t);
+          osc.stop(t + 0.5);
+        } else if (type === "lose") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(250, t);
+          osc.frequency.exponentialRampToValueAtTime(80, t + 0.4);
+          gain.gain.setValueAtTime(0.2, t);
+          gain.gain.exponentialRampToValueAtTime(0.01, t + 0.4);
+          osc.start(t);
+          osc.stop(t + 0.4);
+        }
+      }
+
+      // フォールバック用インラインデータ (card.jsonの読み込みに失敗した場合に利用)
+      const fallbackCardsData = [
+        {
+          id: 1,
+          name: "織田信長",
+          category: "武将",
+          era: "戦国時代",
+          power: 88,
+          intel: 85,
+          inf: 95,
+          winQuote: "是非に及ばず！天下は我が手にある！",
+          loseQuote: "無念…本能寺の変さえなければ…",
+        },
+        {
+          id: 2,
+          name: "豊臣秀吉",
+          category: "指導者",
+          era: "戦国時代",
+          power: 62,
+          intel: 89,
+          inf: 96,
+          winQuote: "露と落ち 露と消えにし 我が身かな…されど大満足じゃ！",
+          loseQuote: "夢のまた夢…くやしいのう…",
+        },
+        {
+          id: 3,
+          name: "徳川家康",
+          category: "指導者",
+          era: "江戸時代",
+          power: 70,
+          intel: 92,
+          inf: 98,
+          winQuote: "人の一生は重荷を負うて遠き道を行くがごとし。",
+          loseQuote: "焦りすぎたか…鳴くまで待つべきであった…",
+        },
+        {
+          id: 4,
+          name: "坂本龍馬",
+          category: "指導者",
+          era: "幕末",
+          power: 68,
+          intel: 88,
+          inf: 94,
+          winQuote: "日本の洗濯は終わったぜよ！",
+          loseQuote: "まだ志の半ばだというのに…！",
+        },
+        {
+          id: 15,
+          name: "福沢諭吉",
+          category: "学者",
+          era: "明治時代",
+          power: 35,
+          intel: 96,
+          inf: 90,
+          winQuote: "天は人の上に人を造らず！",
+          loseQuote: "学問の進め方が足りなかったか…",
+        },
+        {
+          id: 16,
+          name: "夏目漱石",
+          category: "芸術家",
+          era: "明治/大正",
+          power: 20,
+          intel: 92,
+          inf: 86,
+          winQuote: "月が綺麗ですね…勝利の味も格別です。",
+          loseQuote: "吾輩は猫である。勝者はまだない…",
+        },
+        {
+          id: 51,
+          name: "アレクサンドロス大王",
+          category: "武将",
+          era: "古代ギリシャ",
+          power: 97,
+          intel: 88,
+          inf: 96,
+          winQuote: "世界は我が足元にあり！",
+          loseQuote: "世界の果てを見る前に倒れるとは…",
+        },
+        {
+          id: 55,
+          name: "諸葛孔明",
+          category: "学者",
+          era: "三国志",
+          power: 35,
+          intel: 100,
+          inf: 93,
+          winQuote: "我が神算鬼謀、すべて計算通りです。",
+          loseQuote: "天命、我が側に無かったか…",
+        },
+        {
+          id: 61,
+          name: "レオナルド・ダ・ヴィンチ",
+          category: "芸術家",
+          era: "ルネサンス",
+          power: 30,
+          intel: 99,
+          inf: 94,
+          winQuote: "万能の知恵の勝利だ。",
+          loseQuote: "まだ未完成の構想があったのに…",
+        },
+        {
+          id: 63,
+          name: "アルベルト・アインシュタイン",
+          category: "学者",
+          era: "20世紀",
+          power: 10,
+          intel: 100,
+          inf: 96,
+          winQuote: "E=mc²！相対性が勝利を導いた！",
+          loseQuote: "神はサイコロを振らないはずだった…",
+        },
+      ];
+
+      let allCards = [];
+      let gameState = {
+        round: 1,
+        playerScore: 0,
+        cpuScore: 0,
+        playerHand: [],
+        cpuHand: [],
+        selectedCardIndex: null,
+        targetStat: "power", // 'power', 'intel', 'inf'
+        envTime: "昼", // '昼', '夜'
+        envWeather: "晴れ", // '晴れ', '雨/嵐'
+      };
+
+      const STAT_NAMES = { power: "武力", intel: "知力", inf: "影響力" };
+
+      // アプリ起動時のデータ取得
+      async function loadCardsData() {
+        try {
+          const response = await fetch("card.json");
+          if (!response.ok) throw new Error("Fetch failed");
+          allCards = await response.json();
+        } catch (err) {
+          console.warn(
+            "card.json の読み込みに失敗したためフォールバックデータを使用します。",
+            err,
+          );
+          allCards = fallbackCardsData;
+        }
+        initGame();
+      }
+
+      function initGame() {
+        document.getElementById("result-modal").classList.remove("active");
+        gameState.round = 1;
+        gameState.playerScore = 0;
+        gameState.cpuScore = 0;
+
+        // 100名からランダムに10枚選出
+        const shuffled = [...allCards].sort(() => 0.5 - Math.random());
+        gameState.playerHand = shuffled
+          .slice(0, 5)
+          .map((c) => ({ ...c, used: false }));
+        gameState.cpuHand = shuffled
+          .slice(5, 10)
+          .map((c) => ({ ...c, used: false }));
+
+        setupRound();
+      }
+
+      function setupRound() {
+        gameState.selectedCardIndex = null;
+        document.getElementById("battle-player-slot").innerHTML = "";
+        document.getElementById("battle-cpu-slot").innerHTML = "";
+        document.getElementById("battle-btn").disabled = true;
+
+        // ランダム環境 & 勝負ステータス決定
+        const stats = ["power", "intel", "inf"];
+        gameState.targetStat = stats[Math.floor(Math.random() * stats.length)];
+        gameState.envTime = Math.random() > 0.5 ? "昼" : "夜";
+        gameState.envWeather = Math.random() > 0.5 ? "晴れ" : "雨/嵐";
+
+        updateUI();
+      }
+
+      function updateUI() {
+        document.getElementById("score-text").textContent =
+          `${gameState.playerScore} - ${gameState.cpuScore}`;
+        document.getElementById("round-text").textContent =
+          `${gameState.round} / 5`;
+        document.getElementById("env-text").textContent =
+          `${gameState.envTime} ｜ ${gameState.envWeather}`;
+        document.getElementById("target-stat-text").textContent =
+          `【${STAT_NAMES[gameState.targetStat]}】`;
+
+        renderHand("player-hand", gameState.playerHand, true);
+        renderHand("cpu-hand", gameState.cpuHand, false);
+      }
+
+      function renderHand(containerId, hand, isPlayer) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = "";
+
+        hand.forEach((card, index) => {
+          const cardEl = document.createElement("div");
+          cardEl.className = `card ${card.used ? "disabled" : ""}`;
+          if (isPlayer && gameState.selectedCardIndex === index) {
+            cardEl.classList.add("selected");
+          }
+
+          cardEl.innerHTML = `
+                    <div class="card-header">
+                        <span class="card-cat cat-${card.category}">${card.category}</span>
+                        <span class="card-era">${card.era}</span>
+                    </div>
+                    <div class="card-name">${card.name}</div>
+                    <div class="card-stats">
+                        <div class="stat-row" style="${gameState.targetStat === "power" ? "color:var(--accent-gold);font-weight:bold;" : ""}">
+                            <span>武力:</span><span class="stat-val">${card.power}</span>
+                        </div>
+                        <div class="stat-row" style="${gameState.targetStat === "intel" ? "color:var(--accent-gold);font-weight:bold;" : ""}">
+                            <span>知力:</span><span class="stat-val">${card.intel}</span>
+                        </div>
+                        <div class="stat-row" style="${gameState.targetStat === "inf" ? "color:var(--accent-gold);font-weight:bold;" : ""}">
+                            <span>影響:</span><span class="stat-val">${card.inf}</span>
+                        </div>
+                    </div>
+                `;
+
+          if (isPlayer && !card.used) {
+            cardEl.addEventListener("click", () => {
+              playSFX("select");
+              gameState.selectedCardIndex = index;
+              document.getElementById("battle-btn").disabled = false;
+              updateUI();
+            });
+          }
+
+          container.appendChild(cardEl);
+        });
+      }
+
+      // パラメータ補正・スキル計算ロジック
+      function calculateFinalStat(card, opponentCard, statType) {
+        let score = card[statType];
+        let logs = [`基本${STAT_NAMES[statType]}: ${score}`];
+
+        // 1. 環境ボーナス
+        let envBonus = 0;
+        if (gameState.envTime === "昼" && card.category === "指導者")
+          envBonus += 10;
+        if (gameState.envTime === "夜" && card.category === "武将")
+          envBonus += 10;
+        if (gameState.envWeather === "晴れ" && card.category === "芸術家")
+          envBonus += 10;
+        if (gameState.envWeather === "雨/嵐" && card.category === "学者")
+          envBonus += 10;
+
+        // 芸術家スキル: 環境ボーナス2倍
+        if (card.category === "芸術家" && envBonus > 0) {
+          envBonus *= 2;
+          logs.push(`【固有スキル】芸術的感性(環境ボーナス2倍): +${envBonus}`);
+        } else if (envBonus > 0) {
+          logs.push(`環境適応: +${envBonus}`);
+        }
+        score += envBonus;
+
+        // 2. カテゴリ相性ボーナス (武将>指導者>学者>芸術家>武将)
+        const advantageMap = {
+          武将: "指導者",
+          指導者: "学者",
+          学者: "芸術家",
+          芸術家: "武将",
+        };
+        if (advantageMap[card.category] === opponentCard.category) {
+          score += 15;
+          logs.push(`属性相性有利: +15`);
+        }
+
+        // 3. 固有カテゴリ別スキル
+        if (card.category === "武将" && statType === "power") {
+          score += 15;
+          logs.push(`【固有スキル】武名の果てる処: 武力+15`);
+        } else if (card.category === "学者" && statType === "intel") {
+          score += 15;
+          logs.push(`【固有スキル】万学の智慧: 知力+15`);
+        } else if (card.category === "指導者" && statType === "inf") {
+          score += 15;
+          logs.push(`【固有スキル】覇道の威光: 影響力+15`);
+        }
+
+        return { total: score, logs };
+      }
+
+      // AIのカード選択ロジック
+      function chooseCpuCard() {
+        const availableIndices = gameState.cpuHand
+          .map((c, i) => (c.used ? -1 : i))
+          .filter((i) => i !== -1);
+
+        // 最高補正値を出せるカードを優先選択
+        let bestIndex = availableIndices[0];
+        let maxVal = -1;
+
+        const dummyPlayerCard =
+          gameState.playerHand[gameState.selectedCardIndex];
+
+        availableIndices.forEach((idx) => {
+          const card = gameState.cpuHand[idx];
+          const res = calculateFinalStat(
+            card,
+            dummyPlayerCard,
+            gameState.targetStat,
+          );
+          if (res.total > maxVal) {
+            maxVal = res.total;
+            bestIndex = idx;
+          }
+        });
+
+        return bestIndex;
+      }
+
+      // 対戦処理実行
+      document
+        .getElementById("battle-btn")
+        .addEventListener("click", async () => {
+          if (gameState.selectedCardIndex === null) return;
+
+          const pCard = gameState.playerHand[gameState.selectedCardIndex];
+          const cpuIndex = chooseCpuCard();
+          const cCard = gameState.cpuHand[cpuIndex];
+
+          pCard.used = true;
+          cCard.used = true;
+          document.getElementById("battle-btn").disabled = true;
+
+          // カットイン演出 (プレイヤー側)
+          await triggerCutin(pCard.name, pCard.winQuote);
+
+          // スコア・ログ計算
+          const pRes = calculateFinalStat(pCard, cCard, gameState.targetStat);
+          const cRes = calculateFinalStat(cCard, pCard, gameState.targetStat);
+
+          let roundWinner = "draw";
+          if (pRes.total > cRes.total) {
+            roundWinner = "player";
+            gameState.playerScore++;
+          } else if (cRes.total > pRes.total) {
+            roundWinner = "cpu";
+            gameState.cpuScore++;
+          } else {
+            // 同点の場合はプレイヤー勝利（引き分けなし仕様）
+            roundWinner = "player";
+            gameState.playerScore++;
+          }
+
+          // 対戦結果のカードを表示
+          renderBattleSlot(
+            "battle-player-slot",
+            pCard,
+            pRes,
+            roundWinner === "player",
+          );
+          renderBattleSlot(
+            "battle-cpu-slot",
+            cCard,
+            cRes,
+            roundWinner === "cpu",
+          );
+
+          if (roundWinner === "player") {
+            playSFX("win");
+          } else {
+            playSFX("lose");
+          }
+
+          // 次ラウンド移行または決着判定
+          setTimeout(() => {
+            if (
+              gameState.playerScore >= 3 ||
+              gameState.cpuScore >= 3 ||
+              gameState.round >= 5
+            ) {
+              endGame();
+            } else {
+              gameState.round++;
+              setupRound();
+            }
+          }, 3000);
+        });
+
+      function triggerCutin(name, quote) {
+        return new Promise((resolve) => {
+          playSFX("cutin");
+          const overlay = document.getElementById("cutin");
+          document.getElementById("cutin-name").textContent = name;
+          document.getElementById("cutin-quote").textContent = `「${quote}」`;
+
+          overlay.classList.add("active");
+          setTimeout(() => {
+            overlay.classList.remove("active");
+            setTimeout(resolve, 300);
+          }, 1600);
+        });
+      }
+
+      function renderBattleSlot(slotId, card, result, isWinner) {
+        const slot = document.getElementById(slotId);
+        slot.innerHTML = `
+                <div class="card ${isWinner ? "selected" : "disabled"}" style="width:140px; height:200px;">
+                    <div class="card-header"><span class="card-cat cat-${card.category}">${card.category}</span></div>
+                    <div class="card-name">${card.name}</div>
+                    <div style="text-align:center; font-size:1.4rem; font-weight:bold; color:${isWinner ? "#2ecc71" : "#e74c3c"};">
+                        ${result.total}
+                    </div>
+                    <div class="log-box">
+                        ${result.logs.join("<br>")}
+                    </div>
+                </div>
+            `;
+      }
+
+      function endGame() {
+        const modal = document.getElementById("result-modal");
+        const title = document.getElementById("modal-title");
+        const desc = document.getElementById("modal-desc");
+
+        if (gameState.playerScore > gameState.cpuScore) {
+          title.textContent = "【完全勝利】";
+          title.style.color = "#f1c40f";
+          desc.textContent = `最終スコア: ${gameState.playerScore} 勝 ${gameState.cpuScore} 敗\n見事なる知略と武勇でした！`;
+          playSFX("win");
+        } else {
+          title.textContent = "【敗北…】";
+          title.style.color = "#e74c3c";
+          desc.textContent = `最終スコア: ${gameState.playerScore} 勝 ${gameState.cpuScore} 敗\n偉人たちの真の力を引き出せなかった…`;
+          playSFX("lose");
+        }
+        modal.classList.add("active");
+      }
+
+      // 初期化実行
+      loadCardsData();
+    </script>
+  </body>
+</html>
