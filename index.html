@@ -46,8 +46,10 @@
         border-bottom: 2px solid var(--accent-gold);
         padding: 10px 20px;
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         align-items: center;
+        gap: 10px;
         box-shadow: 0 4px 15px rgba(241, 196, 15, 0.2);
         z-index: 10;
       }
@@ -61,6 +63,7 @@
 
       .status-bar {
         display: flex;
+        flex-wrap: wrap;
         gap: 20px;
         font-size: 0.95rem;
       }
@@ -98,8 +101,10 @@
         padding: 10px;
         margin-bottom: 10px;
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-around;
         align-items: center;
+        gap: 8px;
         text-align: center;
       }
 
@@ -112,6 +117,7 @@
       /* カードエリア */
       .hand-area {
         display: flex;
+        flex-wrap: wrap;
         justify-content: center;
         gap: 12px;
         min-height: 190px;
@@ -127,8 +133,8 @@
 
       /* カードコンポーネント */
       .card {
-        width: 130px;
-        height: 185px;
+        width: clamp(96px, 18vw, 130px);
+        height: clamp(150px, 26vw, 185px);
         background: #1e272e;
         border: 2px solid #485460;
         border-radius: 8px;
@@ -205,7 +211,10 @@
         font-weight: bold;
         text-align: center;
         margin: 6px 0;
-        white-space: nowrap;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
         overflow: hidden;
         text-overflow: ellipsis;
       }
@@ -232,6 +241,7 @@
       /* 中央の対戦エリア */
       .battle-arena {
         display: flex;
+        flex-wrap: wrap;
         justify-content: center;
         align-items: center;
         gap: 40px;
@@ -255,6 +265,17 @@
         font-style: italic;
         font-size: 1.2rem;
         box-shadow: 0 0 15px rgba(231, 76, 60, 0.8);
+      }
+
+      .battle-card {
+        width: 140px;
+        height: 200px;
+      }
+
+      #battle-player-slot,
+      #battle-cpu-slot {
+        display: flex;
+        justify-content: center;
       }
 
       .action-btn {
@@ -395,6 +416,121 @@
         overflow-y: auto;
         text-align: left;
         margin-top: 10px;
+      }
+
+      @media (max-width: 900px) {
+        .battle-arena {
+          gap: 18px;
+          padding: 10px;
+          min-height: 170px;
+        }
+
+        .vs-circle {
+          width: 42px;
+          height: 42px;
+          font-size: 1rem;
+        }
+
+        .game-title {
+          font-size: 1.25rem;
+        }
+
+        .status-bar {
+          gap: 10px;
+          font-size: 0.9rem;
+        }
+      }
+
+      @media (max-width: 768px) {
+        header {
+          padding: 10px 12px;
+        }
+
+        .status-bar {
+          width: 100%;
+          justify-content: center;
+        }
+
+        main {
+          padding: 10px;
+        }
+
+        .hand-area {
+          gap: 8px;
+        }
+
+        .card {
+          width: clamp(88px, 22vw, 112px);
+          height: clamp(136px, 31vw, 168px);
+          padding: 6px;
+        }
+
+        .card-name {
+          font-size: 0.82rem;
+        }
+
+        .card-stats {
+          font-size: 0.68rem;
+        }
+
+        .battle-card {
+          width: min(130px, 40vw);
+          height: auto;
+          min-height: 178px;
+        }
+
+        .action-btn {
+          width: min(320px, 92vw);
+          padding: 11px 18px;
+          font-size: 1rem;
+        }
+
+        .cutin-title {
+          font-size: 1.6rem;
+        }
+
+        .cutin-quote {
+          font-size: 1rem;
+          padding: 0 10px;
+        }
+      }
+
+      @media (max-width: 480px) {
+        .game-title {
+          font-size: 1.05rem;
+        }
+
+        .badge {
+          padding: 3px 9px;
+          font-size: 0.8rem;
+        }
+
+        .rule-badge {
+          font-size: 1rem;
+        }
+
+        .card {
+          width: clamp(80px, 24vw, 98px);
+          height: clamp(124px, 35vw, 146px);
+        }
+
+        .battle-arena {
+          gap: 10px;
+        }
+
+        .battle-card {
+          width: min(118px, 39vw);
+          min-height: 165px;
+        }
+
+        .log-box {
+          font-size: 0.72rem;
+          max-height: 78px;
+        }
+
+        .modal-content {
+          padding: 20px 14px;
+        }
       }
     </style>
   </head>
@@ -921,7 +1057,7 @@
       function renderBattleSlot(slotId, card, result, isWinner) {
         const slot = document.getElementById(slotId);
         slot.innerHTML = `
-                <div class="card ${isWinner ? "selected" : "disabled"}" style="width:140px; height:200px;">
+                <div class="card battle-card ${isWinner ? "selected" : "disabled"}">
                     <div class="card-header"><span class="card-cat cat-${card.category}">${card.category}</span></div>
                     <div class="card-name">${card.name}</div>
                     <div style="text-align:center; font-size:1.4rem; font-weight:bold; color:${isWinner ? "#2ecc71" : "#e74c3c"};">
