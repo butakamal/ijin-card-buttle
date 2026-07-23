@@ -20,7 +20,7 @@ Google Cloud Run deployment memo
 
 Google Cloud Run deployment memo
 
-Project ID: rekishi-game-20260723
+Project ID: <your-project-id>
 Region: asia-northeast1
 Service name: dojo-game
 Public URL: https://dojo-game-959529239117.asia-northeast1.run.app
@@ -28,13 +28,13 @@ Public URL: https://dojo-game-959529239117.asia-northeast1.run.app
 Prerequisites
 - gcloud is installed and authenticated
 - Billing is enabled for the project
-- The build service account exists: cloud-run-build@rekishi-game-20260723.iam.gserviceaccount.com
+- A user-managed build service account exists (for source deploy)
 
 Set the active project
-gcloud config set project rekishi-game-20260723
+gcloud config set project <your-project-id>
 
 Deploy from the current folder
-gcloud run deploy dojo-game --source . --region asia-northeast1 --allow-unauthenticated --build-service-account projects/rekishi-game-20260723/serviceAccounts/cloud-run-build@rekishi-game-20260723.iam.gserviceaccount.com
+gcloud run deploy dojo-game --source . --region asia-northeast1 --allow-unauthenticated --build-service-account projects/<your-project-id>/serviceAccounts/<your-build-sa>@<your-project-id>.iam.gserviceaccount.com
 
 Useful commands
 gcloud run services describe dojo-game --region asia-northeast1
