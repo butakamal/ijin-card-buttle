@@ -1,1 +1,1 @@
-# ijin-card-buttle
+# 偉人カードバトルです。
